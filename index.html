@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forum Jual Beli Bangka Belitung</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#f1f3f5}
+header{background:#0a5c2e;color:#fff;padding:14px;text-align:center;position:sticky;top:0;z-index:20}
+header h1{margin:0;font-size:20px}header p{margin:3px 0 0;font-size:12px;opacity:.9}
+.bar{background:#fff;padding:10px;display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:67px;z-index:15;border-bottom:1px solid #eee}
+input,select,textarea{padding:10px;border:1px solid #ddd;border-radius:8px;width:100%;font-size:14px}
+button{border:0;border-radius:8px;padding:11px 13px;font-weight:bold;cursor:pointer}
+.green{background:#0a5c2e;color:#fff}.wa{background:#25D366;color:#fff;width:100%}.red{background:#ff3b30;color:#fff}.grey{background:#eee}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;padding:12px}
+.card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.card img{width:100%;height:160px;object-fit:cover;background:#eee}
+.body{padding:10px}.price{color:#0a5c2e;font-weight:bold}.small{font-size:12px;color:#666}
+.badge{display:inline-block;background:#e6f5ec;color:#0a5c2e;font-size:11px;padding:3px 8px;border-radius:20px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);padding:14px;z-index:30;overflow:auto}
+.box{background:#fff;border-radius:14px;padding:16px;max-width:520px;margin:15px auto}
+.fab{position:fixed;bottom:18px;right:18px;background:#0a5c2e;color:#fff;border-radius:50px;padding:14px 18px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:25}
+.rules{background:#fff7e6;border:1px solid #ffe08a;padding:12px;margin:12px;border-radius:10px;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>FORUM JUAL BELI BANGKA BELITUNG</h1><p>Marketplace Resmi Warga Babel • Verifikasi Admin • Transaksi via WhatsApp</p><div id="userInfo" style="font-size:13px;margin-top:6px"></div></header>
+<div class="rules">⚠️ <b>ATURAN:</b> Dilarang jual barang ilegal. Penjual wajib pakai No WA aktif. Admin berhak menghapus & blokir. Selalu cek barang sebelum transfer. Gunakan COD di tempat ramai.</div>
+<div class="bar">
+<input id="search" placeholder="Cari: motor, lada, kulkas..." oninput="render()" style="flex:2">
+<select id="fLok" onchange="render()" style="flex:1"><option value="">Semua Lokasi</option><option>Pangkalpinang</option><option>Sungailiat</option><option>Muntok</option><option>Koba</option><option>Toboali</option><option>Tanjungpandan</option><option>Manggar</option></select>
+<select id="fKat" onchange="render()" style="flex:1"><option value="">Semua Kategori</option><option>Makanan</option><option>Fashion</option><option>Elektronik</option><option>Kendaraan</option><option>Properti</option><option>Jasa</option><option>Lainnya</option></select>
+<button class="green" onclick="openLogin()">Login / Daftar</button>
+<button class="grey" onclick="openAdmin()">Admin</button>
+</div>
+<div id="list" class="grid"></div>
+<button class="fab" onclick="cekLoginJual()">+ JUAL PRODUK</button>
+<div id="mLogin" class="modal"><div class="box"><h3>Masuk Sebagai Penjual</h3><input id="loginNama" placeholder="Nama Lengkap"><input id="loginWa" placeholder="No WA, contoh 62812xxxx"><input id="loginKota" placeholder="Kota, contoh Pangkalpinang"><button class="green" style="width:100%;margin-top:8px" onclick="doLogin()">Masuk</button><button class="grey" style="width:100%;margin-top:6px" onclick="closeAll()">Batal</button></div></div>
+<div id="mJual" class="modal"><div class="box"><h3>Jual Produk</h3><input id="pNama" placeholder="Nama Produk *"><input id="pHarga" type="number" placeholder="Harga Rp *"><select id="pKat"><option>Makanan</option><option>Fashion</option><option>Elektronik</option><option>Kendaraan</option><option>Properti</option><option>Jasa</option><option>Lainnya</option></select><select id="pLok"><option>Pangkalpinang</option><option>Sungailiat</option><option>Muntok</option><option>Koba</option><option>Toboali</option><option>Tanjungpandan</option><option>Manggar</option></select><label class="small">Foto Produk (dari galeri HP) *</label><input id="pFoto" type="file" accept="image/*"><textarea id="pDesc" placeholder="Deskripsi, kondisi, minus, cara COD"></textarea><button class="green" style="width:100%" onclick="simpan()">Kirim Ke Admin Untuk Verifikasi</button><button class="grey" style="width:100%;margin-top:6px" onclick="closeAll()">Batal</button></div></div>
+<div id="mAdmin" class="modal"><div class="box"><h3>Panel Admin</h3><p class="small">Password admin demo: <b>admin123</b></p><input id="adminPass" type="password" placeholder="Password Admin"><button class="green" style="width:100%" onclick="doAdmin()">Buka Panel</button><div id="adminList" style="margin-top:12px"></div><button class="grey" style="width:100%;margin-top:8px" onclick="closeAll()">Tutup</button></div></div>
+<script>
+let user=JSON.parse(localStorage.getItem('fjb_user')||'null');
+let produk=JSON.parse(localStorage.getItem('fjb_babel_v2')||'[]');
+if(produk.length===0){produk=[{id:1,nama:'Lada Putih Bangka 1 Kg',harga:185000,kat:'Makanan',lok:'Muntok',wa:'6281234567890',penjual:'Acong Babel',foto:'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=500',desc:'Lada asli petani Bangka, baru jemur.',status:'approved',laporan:0},{id:2,nama:'Beat Bekas 2021 Surat Lengkap',harga:12800000,kat:'Kendaraan',lok:'Pangkalpinang',wa:'6281234567890',penjual:'Rizky Motor',foto:'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=500',desc:'Pajak hidup, COD cek sepuasnya di Pangkalpinang.',status:'approved',laporan:0}];save();}
+function save(){localStorage.setItem('fjb_babel_v2',JSON.stringify(produk));}
+function rp(n){return 'Rp '+Number(n).toLocaleString('id-ID');}
+function updateUserInfo(){document.getElementById('userInfo').innerHTML=user?`Halo, <b>${user.nama}</b> (${user.kota}) • <a href="#" onclick="logout()" style="color:#fff;text-decoration:underline">Keluar</a>`:'Belum login - Login dulu untuk jual';}
+function logout(){localStorage.removeItem('fjb_user');user=null;updateUserInfo();render();}
+function openLogin(){document.getElementById('mLogin').style.display='block';}
+function openAdmin(){document.getElementById('mAdmin').style.display='block';}
+function closeAll(){document.querySelectorAll('.modal').forEach(m=>m.style.display='none');}
+function doLogin(){let n=document.getElementById('loginNama').value,w=document.getElementById('loginWa').value,k=document.getElementById('loginKota').value;if(!n||!w){alert('Isi nama dan WA');return;}user={nama:n,wa:w,kota:k||'Bangka Belitung'};localStorage.setItem('fjb_user',JSON.stringify(user));updateUserInfo();closeAll();alert('Berhasil masuk sebagai '+n);}
+function cekLoginJual(){if(!user){alert('Login dulu sebelum jual');openLogin();return;}document.getElementById('mJual').style.display='block';}
+function simpan(){let nama=document.getElementById('pNama').value,harga=document.getElementById('pHarga').value;if(!nama||!harga){alert('Isi nama dan harga');return;}let file=document.getElementById('pFoto').files[0];let done=(fotoUrl)=>{produk.unshift({id:Date.now(),nama,harga,kat:document.getElementById('pKat').value,lok:document.getElementById('pLok').value,wa:user.wa,penjual:user.nama,foto:fotoUrl||'https://via.placeholder.com/500x350?text=FJB+Babel',desc:document.getElementById('pDesc').value,status:'pending',laporan:0});save();render();closeAll();alert('Produk dikirim ke admin. Akan tampil setelah disetujui.');};if(file){let r=new FileReader();r.onload=e=>done(e.target.result);r.readAsDataURL(file);}else done('');}
+function render(){let q=document.getElementById('search').value.toLowerCase(),lok=document.getElementById('fLok').value,kat=document.getElementById('fKat').value;let list=produk.filter(p=>p.status==='approved'&&(p.nama.toLowerCase().includes(q)||p.desc.toLowerCase().includes(q))&&(!lok||p.lok===lok)&&(!kat||p.kat===kat));document.getElementById('list').innerHTML=list.map(p=>{let pesan=encodeURIComponent(`Halo ${p.penjual}, saya dari Forum Jual Beli Bangka Belitung mau beli: ${p.nama} - ${rp(p.harga)}. Masih ada? Lokasi ${p.lok}`);return `<div class="card"><img src="${p.foto}"><div class="body"><span class="badge">${p.kat} • ${p.lok}</span><div style="font-weight:bold;margin-top:6px">${p.nama}</div><div class="price">${rp(p.harga)}</div><div class="small">Penjual: ${p.penjual}<br>${p.desc}</div><a href="https://wa.me/${p.wa}?text=${pesan}" target="_blank"><button class="wa" style="margin-top:8px">Beli via WhatsApp</button></a><button class="grey" style="width:100%;margin-top:6px" onclick="lapor(${p.id})">Laporkan (${p.laporan})</button></div></div>`}).join('')||'<p style="padding:20px">Belum ada produk yang disetujui.</p>';}
+function lapor(id){let p=produk.find(x=>x.id===id);p.laporan++;save();alert('Laporan diteruskan ke Admin.');render();}
+function doAdmin(){if(document.getElementById('adminPass').value!=='admin123'){alert('Password salah');return;}let pending=produk.filter(p=>p.status==='pending');let reported=produk.filter(p=>p.laporan>0);document.getElementById('adminList').innerHTML='<h4>Menunggu Verifikasi ('+pending.length+')</h4>'+pending.map(p=>`<div style="border:1px solid #ddd;padding:8px;border-radius:8px;margin-bottom:8px"><b>${p.nama}</b> - ${rp(p.harga)}<br><small>${p.penjual} • ${p.lok}</small><br><button class="green" onclick="approve(${p.id})">Setujui</button> <button class="red" onclick="hapus(${p.id})">Tolak / Hapus</button></div>`).join('')+'<h4>Dilaporkan ('+reported.length+')</h4>'+reported.map(p=>`<div style="border:1px solid #ddd;padding:8px;border-radius:8px;margin-bottom:8px"><b>${p.nama}</b> - Laporan ${p.laporan}x<br><button class="red" onclick="hapus(${p.id})">Hapus Produk</button></div>`).join('');}
+function approve(id){produk.find(p=>p.id===id).status='approved';save();render();doAdmin();}
+function hapus(id){produk=produk.filter(p=>p.id!==id);save();render();doAdmin();}
+updateUserInfo();render();
+</script>
+</body>
+</html>
