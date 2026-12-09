@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>FJBB WORLD - MAP BESAR</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Courier New',monospace}
+body{background:#0f0f1e;color:#fff;overflow:hidden}
+#login{position:fixed;inset:0;background:linear-gradient(#0a1e4d,#ff6a00);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;padding:20px;text-align:center}
+#login h1{font-size:30px;text-shadow:3px 3px 0 #000}
+#login input{padding:12px;border-radius:10px;border:none;width:90%;max-width:300px;font-size:16px;text-align:center;font-weight:bold;margin:10px 0}
+.jobs{display:flex;gap:8px}
+.job{padding:10px;border:3px solid #fff;border-radius:10px;background:rgba(0,0,0,.4);font-size:12px;width:90px;cursor:pointer}
+.job.sel{border-color:#ffd700;background:#ff6a00}
+#startBtn{padding:14px 30px;background:#ffd700;border:none;border-radius:12px;font-weight:bold;font-size:18px;margin-top:12px}
+#hud{display:flex;justify-content:space-between;background:#16213e;padding:6px 8px;font-size:11px}
+.bar{height:8px;background:#333;border-radius:4px;overflow:hidden;margin:2px 0}
+.fill{height:100%}
+#wrap{position:relative;width:100%;max-width:720px;margin:0 auto}
+canvas{width:100%;height:auto;display:block;background:#2d6a4f;border:3px solid #0f3460;image-rendering:pixelated}
+#minimap{position:absolute;top:8px;right:8px;width:110px;height:110px;background:rgba(0,0,0,.7);border:2px solid #ffd700;border-radius:8px}
+#mapLabel{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.7);padding:5px 10px;border-radius:8px;font-size:12px;font-weight:bold}
+#pos{position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,.7);padding:4px 8px;border-radius:6px;font-size:11px}
+#side{display:flex;gap:4px;padding:4px;flex-wrap:wrap;justify-content:center}
+#side div{background:#1a1a2e;padding:6px 8px;border-radius:8px;font-size:11px;flex:1;min-width:110px;text-align:center}
+#chat{height:60px;overflow-y:auto;background:#000;padding:5px;font-size:11px;margin:4px;border-radius:6px}
+#controls{display:grid;grid-template-columns:58px 58px 58px;gap:4px;justify-content:center;margin:4px}
+.btn{width:58px;height:58px;background:#e94560;border:none;border-radius:10px;color:#fff;font-size:22px}
+#actions{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:4px}
+.abtn{padding:9px 12px;border:none;border-radius:8px;font-weight:bold;color:#fff;font-size:12px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:99;padding:16px}
+#modalBox{background:#1a1a2e;border:3px solid #ffd700;border-radius:12px;padding:16px;width:100%;max-width:360px;max-height:80vh;overflow:auto}
+</style>
+</head>
+<body>
+<div id="login"><h1>⚔️ FJBB WORLD ⚔️</h1><p>MAP BESAR 1000x1000<br>5 AREA - SEPERADIK SEMUE!</p><input id="charName" placeholder="Nama Karakter..." maxlength="12" value="Seperadik"><div class="jobs"><div class="job sel" data-job="Petani" data-hp="120" data-atk="12">🌶️<br><b>PETANI</b><br>HP 120</div><div class="job" data-job="Penambang" data-hp="180" data-atk="10">⛏️<br><b>TAMBANG</b><br>HP 180</div><div class="job" data-job="Nelayan" data-hp="90" data-atk="18">🎣<br><b>NELAYAN</b><br>HP 90</div></div><p style="font-size:12px">🌍 World: 1000x1000 | 5 Map | Boss Naga</p><button id="startBtn">▶️ MASUK DUNIA BESAR</button></div>
+
+<div id="hud"><div style="flex:1"><b id="pName">-</b> | <span id="pJob"></span> Lv.<b id="pLv">1</b> | 🪙 <b id="gold">50</b><br>❤️ <div class="bar"><div id="hpBar" class="fill" style="background:#ff4757;width:100%"></div></div>🔵 <div class="bar"><div id="mpBar" class="fill" style="background:#3742fa;width:100%"></div></div>⭐ <div class="bar"><div id="xpBar" class="fill" style="background:#ffd700;width:0%"></div></div></div><div style="text-align:right">👥 <span id="online">128</span> Online<br>🏆 <span id="rank">Bronze</span></div></div>
+
+<div id="wrap">
+<canvas id="game" width="720" height="480"></canvas>
+<div id="mapLabel">🗺️ <span id="mapName">Kampung FJBB</span></div>
+<canvas id="minimap" width="110" height="110"></canvas>
+<div id="pos">📍 X: <span id="posX">500</span> Y: <span id="posY">500</span></div>
+</div>
+
+<div id="side"><div>🎒 <b>INVENTORY</b><br><span id="inv">Pedang Kayu x1</span></div><div>📜 <b>QUEST</b><br><span id="quest">Kumpulin 5 Lada</span></div><div>🏰 <b>GUILD</b><br>SEPERADIK SEMUE<br>Member: 42</div></div>
+
+<div id="chat"><div><b>[World] Rudi:</b> map baru gede banget!</div><div id="chatLog"></div></div>
+<div id="actions"><button class="abtn" style="background:#ff6a00" onclick="openShop()">🛒 TOKO</button><button class="abtn" style="background:#2ed573" onclick="heal()">💊 HEAL</button><button class="abtn" style="background:#a55eea" onclick="teleport()">⚡ TELEPORT</button><button class="abtn" style="background:#eccc68;color:#000" onclick="talkNPC()">💬 NPC</button></div>
+<div id="controls"><div></div><button class="btn" id="up">⬆️</button><div></div><button class="btn" id="left">⬅️</button><button class="btn" id="down">⬇️</button><button class="btn" id="right">➡️</button></div>
+<div id="modal"><div id="modalBox"></div></div>
+
+<script>
+let selJob='Petani',baseHp=120,baseAtk=12;
+document.querySelectorAll('.job').forEach(j=>j.onclick=()=>{document.querySelectorAll('.job').forEach(x=>x.classList.remove('sel'));j.classList.add('sel');selJob=j.dataset.job;baseHp=+j.dataset.hp;baseAtk=+j.dataset.atk;});
+const WORLD=1000;
+let P={name:'',job:'',lv:1,xp:0,hp:120,maxHp:120,mp:100,maxMp:100,gold:50,atk:12,inv:{'Pedang Kayu':1},qLada:0,qBabi:0};
+let px=500,py=500,camX=0,camY=0,keys={},boss=null;
+let ladas=[],babis=[],trees=[],rocks=[],npcs=[];
+for(let i=0;i<25;i++)ladas.push({x:Math.random()*960+20,y:Math.random()*960+20});
+for(let i=0;i<12;i++)babis.push({x:Math.random()*960+20,y:Math.random()*960+20,dx:(Math.random()-.5)*1.5,dy:(Math.random()-.5)*1.5,hp:30});
+for(let i=0;i<60;i++)trees.push({x:Math.random()*980+10,y:Math.random()*980+10});
+for(let i=0;i<30;i++)rocks.push({x:Math.random()*980+10,y:Math.random()*980+10});
+npcs=[{x:500,y:420,name:'Pak RT',msg:'Kumpulkan 5 Lada!'}, {x:200,y:200,name:'Mak Cik',msg:'Jual lada di pasar!'}, {x:800,y:800,name:'Bang Timah',msg:'Hati-hati Naga di pojok!'}];
+document.getElementById('startBtn').onclick=()=>{P.name=document.getElementById('charName').value||'Seperadik';P.job=selJob;P.maxHp=baseHp;P.hp=baseHp;P.atk=baseAtk;document.getElementById('login').style.display='none';document.getElementById('pName').textContent=P.name;document.getElementById('pJob').textContent=P.job;addChat('System','Selamat datang di MAP BESAR! Jelajahi 1000x1000!');};
+function addChat(u,m){let d=document.createElement('div');d.innerHTML=`<b>[World] ${u}:</b> ${m}`;document.getElementById('chatLog').appendChild(d);}
+function getArea(x,y){if(x<300&&y<300)return'🏖️ Pantai Tanjung';if(x>700&&y<300)return'⛏️ Tambang Timah';if(x<300&&y>700)return'🌶️ Hutan Lada';if(x>700&&y>700)return'🐉 Sarang Naga';return'🏠 Kampung FJBB';}
+function updateHUD(){document.getElementById('pLv').textContent=P.lv;document.getElementById('gold').textContent=P.gold;document.getElementById('hpBar').style.width=(P.hp/P.maxHp*100)+'%';document.getElementById('mpBar').style.width=(P.mp/P.maxMp*100)+'%';document.getElementById('xpBar').style.width=(P.xp%100)+'%';document.getElementById('mapName').textContent=getArea(px,py);document.getElementById('posX').textContent=Math.floor(px);document.getElementById('posY').textContent=Math.floor(py);document.getElementById('inv').innerHTML=Object.entries(P.inv).map(([k,v])=>k+' x'+v).join('<br>');document.getElementById('quest').innerHTML=`Lada ${P.qLada}/5 | Babi ${P.qBabi}/3`;document.getElementById('rank').textContent=P.lv<3?'Bronze':P.lv<5?'Silver':'Gold';}
+function gainXp(n){P.xp+=n;if(P.xp>=P.lv*100){P.lv++;P.maxHp+=20;P.hp=P.maxHp;P.atk+=3;addChat('System','NAIK LEVEL Lv.'+P.lv);}}
+function openShop(){document.getElementById('modal').style.display='flex';document.getElementById('modalBox').innerHTML=`<h2>🛒 TOKO FJBB</h2><p>Gold: ${P.gold}</p><div style="display:flex;justify-content:space-between;background:#222;padding:8px;margin:6px;border-radius:8px"><span>⚔️ Pedang Timah +10 ATK - 100G</span><button onclick="buy('Pedang Timah',100,10)">BELI</button></div><div style="display:flex;justify-content:space-between;background:#222;padding:8px;margin:6px;border-radius:8px"><span>🛡️ Armor Bangka +50 HP - 80G</span><button onclick="buy('Armor Bangka',80,0)">BELI</button></div><div style="display:flex;justify-content:space-between;background:#222;padding:8px;margin:6px;border-radius:8px"><span>🔥 Pedang Naga +30 ATK - 300G</span><button onclick="buy('Pedang Naga',300,30)">BELI</button></div><button onclick="closeModal()" style="width:100%;padding:10px;background:#ff4757;border:none;color:#fff;border-radius:8px;margin-top:10px">TUTUP</button>`;}
+function buy(n,pr,atk){if(P.gold<pr){alert('Gold kurang!');return;}P.gold-=pr;P.inv[n]=(P.inv[n]||0)+1;if(atk)P.atk+=atk;if(n=='Armor Bangka'){P.maxHp+=50;P.hp+=50;}updateHUD();openShop();}
+function heal(){if(P.gold>=10){P.gold-=10;P.hp=P.maxHp;P.mp=P.maxMp;updateHUD();}}
+function teleport(){let spots=[[500,500],[150,150],[850,150],[150,850],[850,850]];let s=spots[Math.floor(Math.random()*spots.length)];px=s[0];py=s[1];addChat('System','Teleport ke '+getArea(px,py));}
+function talkNPC(){let near=npcs.find(n=>Math.abs(n.x-px)<50&&Math.abs(n.y-py)<50);document.getElementById('modal').style.display='flex';document.getElementById('modalBox').innerHTML=`<h2>💬 ${near?near.name:'NPC'}</h2><p>${near?near.msg:'Cari NPC (tanda !) di map, dekati mereka!'}</p><p>Map ini 1000x1000, ada 5 area! Jelajahi semua!</p><button onclick="closeModal()" style="width:100%;padding:10px;background:#333;color:#fff;border:none;border-radius:8px">TUTUP</button>`;}
+function closeModal(){document.getElementById('modal').style.display='none';}
+function move(dx,dy){px=Math.max(20,Math.min(980,px+dx));py=Math.max(20,Math.min(980,py+dy));}
+document.addEventListener('keydown',e=>keys[e.key]=true);document.addEventListener('keyup',e=>keys[e.key]=false);
+function bind(id,dx,dy){let el=document.getElementById(id),iv;let s=e=>{e.preventDefault();iv=setInterval(()=>move(dx,dy),30)};let en=()=>clearInterval(iv);el.addEventListener('touchstart',s);el.addEventListener('touchend',en);el.addEventListener('mousedown',s);el.addEventListener('mouseup',en);}
+bind('up',0,-5);bind('down',0,5);bind('left',-5,0);bind('right',5,0);
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+const mc=document.getElementById('minimap'),mctx=mc.getContext('2d');
+function loop(){
+ if(keys['ArrowUp']||keys['w'])move(0,-3);if(keys['ArrowDown']||keys['s'])move(0,3);if(keys['ArrowLeft']||keys['a'])move(-3,0);if(keys['ArrowRight']||keys['d'])move(3,0);
+ camX=Math.max(0,Math.min(WORLD-720,px-360));camY=Math.max(0,Math.min(WORLD-480,py-240));
+ // draw world dengan kamera
+ ctx.fillStyle='#2d6a4f';ctx.fillRect(0,0,720,480);
+ // zona warna
+ ctx.fillStyle='rgba(255,215,0,.15)';ctx.fillRect(0-camX,700-camY,300,300);
+ ctx.fillStyle='rgba(150,150,150,.2)';ctx.fillRect(700-camX,0-camY,300,300);
+ ctx.fillStyle='rgba(0,150,255,.15)';ctx.fillRect(0-camX,0-camY,300,300);
+ ctx.fillStyle='rgba(255,0,0,.15)';ctx.fillRect(700-camX,700-camY,300,300);
+ // grid rumput
+ ctx.fillStyle='rgba(255,255,255,.06)';for(let i=0;i<50;i++)for(let j=0;j<50;j++)if((i+j)%4==0)ctx.fillRect(i*20-camX,j*20-camY,20,20);
+ // pohon & batu
+ trees.forEach(t=>{if(t.x>camX-20&&t.x<camX+740&&t.y>camY-20&&t.y<camY+500){ctx.font='20px monospace';ctx.fillText('🌳',t.x-10-camX,t.y+7-camY);}});
+ rocks.forEach(r=>{ctx.font='16px monospace';ctx.fillText('🪨',r.x-8-camX,r.y+6-camY);});
+ // NPC
+ npcs.forEach(n=>{ctx.font='20px monospace';ctx.fillText('🧑‍🌾',n.x-10-camX,n.y+7-camY);ctx.fillStyle='#ffd700';ctx.font='bold 12px monospace';ctx.fillText('!',n.x-3-camX,n.y-18-camY);});
+ // lada
+ ladas.forEach((l,i)=>{ctx.fillStyle='#ffd700';ctx.fillRect(l.x-6-camX,l.y-6-camY,12,12);ctx.font='12px monospace';ctx.fillText('🌶️',l.x-6-camX,l.y+4-camY);if(Math.abs(px-l.x)<20&&Math.abs(py-l.y)<20){P.qLada++;P.gold+=20;gainXp(20);ladas[i]={x:Math.random()*960+20,y:Math.random()*960+20};}});
+ // babi
+ babis.forEach((b,idx)=>{b.x+=b.dx;b.y+=b.dy;if(b.x<20||b.x>980)b.dx*=-1;if(b.y<20||b.y>980)b.dy*=-1;ctx.font='18px monospace';ctx.fillText('🐗',b.x-9-camX,b.y+6-camY);if(Math.abs(px-b.x)<22&&Math.abs(py-b.y)<22){P.hp-=0.4;px+=b.dx*8;py+=b.dy*8;}});
+ // boss di sarang naga
+ if(px>700&&py>700&&!boss){boss={x:850,y:850,hp:500,dx:1};addChat('System','⚠️ BOSS NAGA TIMAH MUNCUL!');}
+ if(boss){ctx.font='32px monospace';ctx.fillText('🐉',boss.x-16-camX,boss.y+12-camY);ctx.fillStyle='#ff4757';ctx.fillRect(boss.x-30-camX,boss.y-30-camY,60,6);ctx.fillStyle='#fff';ctx.fillRect(boss.x-30-camX,boss.y-30-camY,60*(boss.hp/500),6);boss.x+=boss.dx;if(boss.x<750||boss.x>950)boss.dx*=-1;if(Math.abs(px-boss.x)<32&&Math.abs(py-boss.y)<32){P.hp-=0.8;}if(boss.hp<=0){P.gold+=500;gainXp(200);addChat('System','🏆 BOSS KALAH! +500 Gold!');boss=null;}}
+ // player
+ ctx.fillStyle='#ff6a00';ctx.fillRect(px-10-camX,py-10-camY,20,20);ctx.fillStyle='#0a1e4d';ctx.fillRect(px-10-camX,py-16-camY,20,7);ctx.font='14px monospace';ctx.fillText('🧑',px-7-camX,py+5-camY);ctx.fillStyle='#fff';ctx.font='bold 11px monospace';ctx.fillText(P.name,px-20-camX,py-20-camY);
+ // minimap
+ mctx.fillStyle='#1a1a2e';mctx.fillRect(0,0,110,110);mctx.fillStyle='#2d6a4f';mctx.fillRect(5,5,100,100);mctx.fillStyle='#ffd700';ladas.forEach(l=>mctx.fillRect(l.x/1000*100+5,l.y/1000*100+5,2,2));mctx.fillStyle='#ff4757';babis.forEach(b=>mctx.fillRect(b.x/1000*100+5,b.y/1000*100+5,2,2));mctx.fillStyle='#fff';mctx.fillRect(px/1000*100+3,py/1000*100+3,4,4);mctx.strokeStyle='#ffd700';mctx.strokeRect(px/1000*100-20,py/1000*100-10,40,20);
+ P.mp=Math.min(P.maxMp,P.mp+0.05);updateHUD();
+ if(P.hp<=0){alert('KAMU MATI! Respawn di Kampung!');P.hp=P.maxHp;px=500;py=500;P.gold=Math.max(0,P.gold-20);}
+ requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
