@@ -1,0 +1,17 @@
+{
+  "name": "Forum Jual Beli Babel - SEPERADIK SEMUE",
+  "short_name": "FJBB Babel",
+  "description": "Forum Jual Beli Bangka Belitung - Jual Gratis, COD Se-Babel",
+  "start_url": "/forum-jual-beli-bangka-belitung/",
+  "display": "standalone",
+  "background_color": "#ee4d2d",
+  "theme_color": "#ee4d2d",
+  "icons": [
+    {
+      "src": "https://liburdulu.com/wp-content/uploads/2020/09/Jelajah-Wisata-Bangka-Bird-Eye-View-Location-Jembatan.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
