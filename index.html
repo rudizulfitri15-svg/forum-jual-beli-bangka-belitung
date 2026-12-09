@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WEBSITE FORUM JUAL BELI BABEL</title>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ee4d2d">
 <style>
 *{box-sizing:border-box;font-family:Arial}body{margin:0;background:#f5f5f5;padding-bottom:70px}
 .top{background:#ee4d2d;color:#fff;padding:12px;position:sticky;top:0;z-index:20}
@@ -78,6 +80,9 @@ function approve(id){let it=produk.find(p=>p.id===id);if(it)it.status='approved'
 function hapus(id){produk=produk.filter(p=>p.id!==id);save();render();doAdmin();}
 let s=2*3600+59*60+59;setInterval(()=>{s--;let h=Math.floor(s/3600),m=Math.floor((s%3600)/60),d=s%60;let el=document.getElementById('timer');if(el)el.innerText=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(d).padStart(2,'0')}`;},1000);
 renderCats();updateUserInfo();render();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
 </script>
 </body>
 </html>
